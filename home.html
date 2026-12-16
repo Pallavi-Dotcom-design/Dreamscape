@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dreamscape — Dream Journal</title>
+  <style>
+    :root {
+      --bg: #0b0d17;
+      --card: #15192b;
+      --accent: #9d7cd8;
+      --gold: #e0af68;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #1a1f3c, var(--bg));
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    h1 {
+      font-family: Georgia, serif;
+      font-size: 2.5rem;
+      color: var(--gold);
+      margin: 0;
+      letter-spacing: 1px;
+    }
+    p.subtitle {
+      color: var(--muted);
+      margin-top: 0.5rem;
+    }
+    .card {
+      background: rgba(21, 25, 43, 0.85);
+      border: 1px solid rgba(157, 124, 216, 0.25);
+      border-radius: 16px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+    input, select, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      background: #0d101d;
+      border: 1px solid #2e3452;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 0.8rem;
+      margin-bottom: 1rem;
+      font-size: 1rem;
+      font-family: inherit;
+    }
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+    }
+    button {
+      background: linear-gradient(135deg, var(--accent), #7aa2f7);
+      color: #0b0d17;
+      font-weight: bold;
+      border: none;
+      border-radius: 10px;
+      padding: 0.85rem 1.5rem;
+      font-size: 1rem;
+      cursor: pointer;
+      width: 100%;
+    }
+    button:hover {
+      opacity: 0.92;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(157, 124, 216, 0.2);
+      color: var(--accent);
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      margin-right: 0.4rem;
+      margin-bottom: 0.6rem;
+    }
+    .story {
+      font-family: Georgia, serif;
+      font-style: italic;
+      line-height: 1.6;
+      color: #cbd5e1;
+      border-left: 3px solid var(--gold);
+      padding-left: 1rem;
+      margin: 1rem 0;
+    }
+    .reflection {
+      background: rgba(224, 175, 104, 0.1);
+      color: var(--gold);
+      padding: 0.8rem;
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+    .visual-box {
+      height: 110px;
+      border-radius: 12px;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Georgia, serif;
+      font-size: 1.2rem;
+      color: white;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>✦ DREAMSCAPE</h1>
+      <p class="subtitle">Turn fleeting dreams into stories, art, and reflections.</p>
+    </header>
+
+    <div class="card">
+      <input type="text" id="dreamTitle" placeholder="Dream Title (e.g., The Glass Ocean)" />
+      <select id="dreamMood">
+        <option value="Wonder">Mood: Wonder & Awe</option>
+        <option value="Mystery">Mood: Surreal & Mysterious</option>
+        <option value="Urgency">Mood: Chase or Urgency</option>
+        <option value="Nostalgia">Mood: Nostalgic & Warm</option>
+      </select>
+      <textarea id="dreamText" placeholder="Describe what happened in your dream..."></textarea>
+      <button onclick="saveDream()">Weave Dreamscape</button>
+    </div>
+
+    <div id="dreamCollection"></div>
+  </div>
+
+  <script>
+    const moodThemes = {
+      Wonder: {
+        gradient: "linear-gradient(135deg, #3b82f6, #8b5cf6, #ec4899)",
+        reflection: "What new possibility in your waking life feels vast or unexplored right now?"
+      },
+      Mystery: {
+        gradient: "linear-gradient(135deg, #1e1b4b, #4c1d95, #0f766e)",
+        reflection: "Is there an unanswered question you have been avoiding recently?"
+      },
+      Urgency: {
+        gradient: "linear-gradient(135deg, #7f1d1d, #b45309, #1e293b)",
+        reflection: "What responsibility or deadline is asking for your attention?"
+      },
+      Nostalgia: {
+        gradient: "linear-gradient(135deg, #78350f, #be185d, #312e81)",
+        reflection: "Which memory or past version of yourself do you miss today?"
+      }
+    };
+
+    function detectCategories(text) {
+      const keywords = {
+        "Flying / Sky": ["fly", "flying", "sky", "clouds", "float"],
+        "Water / Ocean": ["water", "ocean", "sea", "rain", "swim", "river"],
+        "Memory / Home": ["house", "home", "school", "childhood", "family"],
+        "Journey / Chase": ["run", "running", "train", "car", "lost", "door"]
+      };
+      const found = [];
+      const lower = text.toLowerCase();
+      for (const [category, words] of Object.entries(keywords)) {
+        if (words.some(word => lower.includes(word))) found.push(category);
+      }
+      return found.length ? found : ["Subconscious Symbol"];
+    }
+
+    function saveDream() {
+      const title = document.getElementById("dreamTitle").value.trim() || "Untitled Vision";
+      const mood = document.getElementById("dreamMood").value;
+      const text = document.getElementById("dreamText").value.trim();
+
+      if (!text) return alert("Write a few words about your dream first.");
+
+      const dream = {
+        id: Date.now(),
+        title,
+        mood,
+        text,
+        categories: detectCategories(text),
+        date: new Date().toLocaleDateString()
+      };
+
+      const existing = JSON.parse(localStorage.getItem("dreams") || "[]");
+      existing.unshift(dream);
+      localStorage.setItem("dreams", JSON.stringify(existing));
+
+      document.getElementById("dreamTitle").value = "";
+      document.getElementById("dreamText").value = "";
+      renderDreams();
+    }
+
+    function renderDreams() {
+      const container = document.getElementById("dreamCollection");
+      const dreams = JSON.parse(localStorage.getItem("dreams") || "[]");
+
+      container.innerHTML = dreams.map(d => {
+        const theme = moodThemes[d.mood];
+        const badges = d.categories.map(c => `<span class="badge">${c}</span>`).join("");
+        return `
+          <div class="card">
+            <div class="visual-box" style="background: ${theme.gradient}">
+              ✦ ${d.title} ✦
+            </div>
+            <div>${badges}<span class="badge">${d.date}</span></div>
+            <p class="story">"In the quiet hours of sleep, ${d.text}"</p>
+            <div class="reflection"><strong>Reflection:</strong> ${theme.reflection}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    renderDreams();
+  </script>
+</body>
+</html>
